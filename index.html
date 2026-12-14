@@ -312,6 +312,16 @@
               <button class="btn ghost hidden" type="button" id="custom-cancel">取消编辑</button>
             </div>
           </form>
+          <div class="batch-section">
+            <div class="panel-head"><h2>批量录入</h2></div>
+            <textarea id="batch-words" rows="5" placeholder="每行一个英文单词，也可用逗号、空格或分号分隔"></textarea>
+            <p class="hint">四六级词库内的单词会自动补充中文释义；词库外的单词需要手动补。</p>
+            <div class="form-actions">
+              <button class="btn primary" type="button" id="batch-generate">自动生成</button>
+              <button class="btn ghost" type="button" id="batch-clear">清空输入</button>
+            </div>
+            <div class="batch-result hidden" id="batch-result"></div>
+          </div>
           <div class="data-actions">
             <button class="link-btn" id="custom-export">导出 JSON</button>
             <button class="link-btn" id="custom-import-btn">导入 JSON</button>

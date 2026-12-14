@@ -30,6 +30,8 @@
   let quizSession = null;
   let customEditingId = null;
   const sourceCache = {};
+  const vocabLookupCache = {};
+  let batchResultIds = [];
   let toastTimer = null;
 
   init();
@@ -162,6 +164,17 @@
       if (edit) editCustomWord(edit.dataset.customEdit);
       if (remove) removeCustomWord(remove.dataset.customRemove);
     });
+
+    $('#batch-generate').addEventListener('click', generateBatchWords);
+    $('#batch-clear').addEventListener('click', () => {
+      $('#batch-words').value = '';
+      $('#batch-result').classList.add('hidden');
+      batchResultIds = [];
+    });
+    $('#batch-result').addEventListener('click', (event) => {
+      const save = event.target.closest('[data-batch-save]');
+      if (save) saveBatchMeaning(save.dataset.batchSave);
+    });
   }
 
   function loadState() {
@@ -254,6 +267,35 @@
     };
   }
 
+  function vocabMap(level) {
+    if (!vocabLookupCache[level]) {
+      vocabLookupCache[level] = new Map((DATA[level] || []).map((item) => [item.w.toLowerCase(), item]));
+    }
+    return vocabLookupCache[level];
+  }
+
+  function lookupVocabWord(word) {
+    const key = word.toLowerCase();
+    return vocabMap('cet4').get(key) || vocabMap('cet6').get(key) || null;
+  }
+
+  function parseBatchWords(text) {
+    const seen = new Set();
+    const words = [];
+    String(text || '')
+      .split(/[\n\r,，;；\t ]+/)
+      .map((part) => part.trim().replace(/^[^A-Za-z]+|[^A-Za-z'-]+$/g, ''))
+      .filter((word) => /^[A-Za-z][A-Za-z'-]*$/.test(word))
+      .forEach((word) => {
+        const key = word.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          words.push(word);
+        }
+      });
+    return words;
+  }
+
   function sourceWords(source) {
     if (source === 'cet4' || source === 'cet6') {
       if (!sourceCache[source]) {
@@ -262,10 +304,14 @@
       return sourceCache[source];
     }
     if (source === 'custom') {
-      return state.customWords.map((item) => normalizeWord(item, 'custom', item.id));
+      return state.customWords
+        .filter((item) => item.meaning && !item.pending)
+        .map((item) => normalizeWord(item, 'custom', item.id));
     }
     if (source === 'plan') {
-      return getPlan(activePlanDate).map((item) => normalizeWord(item, item.source || 'custom', item.id));
+      return getPlan(activePlanDate)
+        .filter((item) => item.meaning)
+        .map((item) => normalizeWord(item, item.source || 'custom', item.id));
     }
     return [];
   }
@@ -710,6 +756,103 @@
     $('#quiz-setup').classList.remove('hidden');
   }
 
+  function refreshCustomViews() {
+    saveState();
+    renderCustom();
+    renderDashboard();
+    updateQuizScopeNote();
+    if ($('#card-source').value === 'custom') rebuildCards();
+  }
+
+  function generateBatchWords() {
+    const words = parseBatchWords($('#batch-words').value);
+    if (!words.length) {
+      toast('请先输入英文单词', 'error');
+      return;
+    }
+
+    const existing = new Set(state.customWords.map((item) => item.word.toLowerCase()));
+    const created = [];
+    let autoCount = 0;
+    let pendingCount = 0;
+    let skipped = 0;
+
+    words.forEach((word) => {
+      const key = word.toLowerCase();
+      if (existing.has(key)) {
+        skipped += 1;
+        return;
+      }
+      existing.add(key);
+      const match = lookupVocabWord(word);
+      const item = {
+        id: uid('custom'),
+        word: match ? match.w : word,
+        meaning: match ? match.m : '',
+        type: match ? match.t : '',
+        note: '',
+        source: 'custom',
+        pending: !match
+      };
+      state.customWords.push(item);
+      created.push(item.id);
+      if (match) autoCount += 1;
+      else pendingCount += 1;
+    });
+
+    if (!created.length) {
+      toast('这些单词都已在“我的单词”中', 'error');
+      return;
+    }
+
+    batchResultIds = created;
+    refreshCustomViews();
+    renderBatchResult(created);
+    const skipText = skipped ? `，跳过重复 ${skipped}` : '';
+    toast(`已生成 ${created.length} 个：自动 ${autoCount}，待补 ${pendingCount}${skipText}`, 'success');
+  }
+
+  function renderBatchResult(ids) {
+    const items = ids.map((id) => state.customWords.find((item) => item.id === id)).filter(Boolean);
+    const autoCount = items.filter((item) => !item.pending && item.meaning).length;
+    const pendingCount = items.length - autoCount;
+    $('#batch-result').innerHTML = `
+      <div class="batch-summary">共 ${items.length} 个：自动补充 ${autoCount} 个，待手动补释义 ${pendingCount} 个</div>
+      ${items.map((item) => `
+        <div class="batch-item">
+          <div class="batch-item-head">
+            <strong>${escapeHtml(item.word)}</strong>
+            <span class="batch-status ${item.pending ? 'pending' : ''}">${item.pending ? '待补释义' : '已自动补充'}</span>
+          </div>
+          ${item.pending
+            ? `<div class="batch-meaning-row">
+                 <input type="text" data-batch-meaning="${escapeHtml(item.id)}" placeholder="输入中文释义" value="${escapeHtml(item.meaning)}">
+                 <button class="mini-action primary" type="button" data-batch-save="${escapeHtml(item.id)}">保存释义</button>
+               </div>`
+            : `<p>${escapeHtml(item.meaning)}</p>`}
+        </div>
+      `).join('')}
+    `;
+    $('#batch-result').classList.remove('hidden');
+  }
+
+  function saveBatchMeaning(id) {
+    const input = $(`[data-batch-meaning="${id}"]`);
+    const meaning = input ? input.value.trim() : '';
+    if (!meaning) {
+      toast('请先输入中文释义', 'error');
+      if (input) input.focus();
+      return;
+    }
+    const item = state.customWords.find((entry) => entry.id === id);
+    if (!item) return;
+    item.meaning = meaning;
+    item.pending = false;
+    refreshCustomViews();
+    renderBatchResult(batchResultIds);
+    toast('释义已保存', 'success');
+  }
+
   function saveCustomWord(event) {
     event.preventDefault();
     const word = $('#custom-word').value.trim();
@@ -726,7 +869,7 @@
           toast('已存在同名单词', 'error');
           return;
         }
-        Object.assign(item, { word, meaning, note });
+        Object.assign(item, { word, meaning, note, pending: false });
         toast('已更新单词', 'success');
       }
     } else {
@@ -734,7 +877,7 @@
         toast('这个单词已经在“我的单词”中了', 'error');
         return;
       }
-      state.customWords.push({ id: uid('custom'), word, meaning, note, source: 'custom' });
+      state.customWords.push({ id: uid('custom'), word, meaning, note, source: 'custom', pending: false });
       toast('已添加单词', 'success');
     }
 
@@ -789,7 +932,8 @@
     const words = state.customWords.filter((item) =>
       !query || item.word.toLowerCase().includes(query) || item.meaning.toLowerCase().includes(query)
     );
-    $('#custom-count').textContent = `${words.length} 个单词`;
+    const pending = state.customWords.filter((item) => item.pending || !item.meaning).length;
+    $('#custom-count').textContent = `${words.length} 个单词${pending ? ` · ${pending} 个待补释义` : ''}`;
     if (!words.length) {
       $('#custom-list').innerHTML = `<div class="empty">${query ? '没有匹配的单词。' : '还没有自定义单词，先在左侧添加吧。'}</div>`;
       return;
@@ -797,13 +941,16 @@
     $('#custom-list').innerHTML = words.map((item) => `
       <div class="custom-item">
         <div class="custom-item-head">
-          <strong>${escapeHtml(item.word)}</strong>
+          <div class="custom-title">
+            <strong>${escapeHtml(item.word)}</strong>
+            ${item.pending ? '<span class="badge pending">待补释义</span>' : ''}
+          </div>
           <div class="custom-actions">
-            <button class="mini-action" data-custom-edit="${escapeHtml(item.id)}">编辑</button>
+            <button class="mini-action" data-custom-edit="${escapeHtml(item.id)}">${item.pending ? '补释义' : '编辑'}</button>
             <button class="mini-action danger" data-custom-remove="${escapeHtml(item.id)}">删除</button>
           </div>
         </div>
-        <p>${escapeHtml(item.meaning)}</p>
+        <p class="${item.pending ? 'pending-text' : ''}">${item.pending ? '尚未填写中文释义' : escapeHtml(item.meaning)}</p>
         ${item.note ? `<p>备注：${escapeHtml(item.note)}</p>` : ''}
       </div>
     `).join('');
