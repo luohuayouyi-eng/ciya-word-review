@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="词芽 - 四六级单词复习、单词卡、每日计划与自定义小测">
+  <title>词芽 · 单词复习站</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#dashboard" data-nav="dashboard" aria-label="词芽首页">
+      <span class="brand-mark">词</span>
+      <span class="brand-text">
+        <strong>词芽</strong>
+        <small>每日一点，词汇生长</small>
+      </span>
+    </a>
+    <nav class="nav" aria-label="主导航">
+      <button class="nav-item active" data-nav="dashboard">概览</button>
+      <button class="nav-item" data-nav="vocab">词库</button>
+      <button class="nav-item" data-nav="cards">单词卡</button>
+      <button class="nav-item" data-nav="plan">每日计划</button>
+      <button class="nav-item" data-nav="quiz">小测</button>
+      <button class="nav-item" data-nav="custom">我的单词</button>
+    </nav>
+    <div class="topbar-actions">
+      <span class="storage-badge">本地保存</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="view active" id="view-dashboard">
+      <div class="hero">
+        <div>
+          <p class="eyebrow" id="today-label">今天</p>
+          <h1>把今天的单词，记得更牢一点。</h1>
+          <p class="hero-desc">内置四六级词库，支持单词卡、每日计划与三种小测。所有学习记录都保存在你的浏览器里。</p>
+          <div class="hero-actions">
+            <button class="btn primary" data-nav="plan">制定今日计划</button>
+            <button class="btn ghost" data-nav="cards">开始背单词</button>
+          </div>
+        </div>
+        <div class="hero-panel">
+          <div class="hero-panel-title">今日进度</div>
+          <div class="ring-wrap">
+            <div class="ring" id="today-ring"><span id="today-percent">0%</span></div>
+          </div>
+          <p class="hero-panel-foot"><span id="today-learned">0</span> / <span id="today-total">0</span> 个单词已掌握</p>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <article class="stat-card">
+          <span class="stat-label">四级词库</span>
+          <strong class="stat-value" id="stat-cet4">0</strong>
+          <span class="stat-note">词</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">六级词库</span>
+          <strong class="stat-value" id="stat-cet6">0</strong>
+          <span class="stat-note">词</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">我的单词</span>
+          <strong class="stat-value" id="stat-custom">0</strong>
+          <span class="stat-note">词</span>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">小测正确率</span>
+          <strong class="stat-value" id="stat-accuracy">—</strong>
+          <span class="stat-note" id="stat-quiz-note">尚未测试</span>
+        </article>
+      </div>
+
+      <div class="dashboard-grid">
+        <article class="panel">
+          <div class="panel-head">
+            <h2>今日计划</h2>
+            <button class="link-btn" data-nav="plan">查看全部</button>
+          </div>
+          <div id="dashboard-plan" class="mini-word-list"></div>
+        </article>
+        <article class="panel">
+          <div class="panel-head">
+            <h2>快速开始</h2>
+          </div>
+          <div class="quick-grid">
+            <button class="quick-card" data-nav="cards">
+              <strong>单词卡</strong>
+              <span>翻卡记忆，标记掌握</span>
+            </button>
+            <button class="quick-card" data-nav="quiz">
+              <strong>随机小测</strong>
+              <span>三种题型自由切换</span>
+            </button>
+            <button class="quick-card" data-nav="custom">
+              <strong>录入生词</strong>
+              <span>把遇到的词加进来</span>
+            </button>
+            <button class="quick-card" data-nav="vocab">
+              <strong>浏览词库</strong>
+              <span>搜索四六级词汇</span>
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="view" id="view-vocab">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">词库</p>
+          <h1>四六级词汇</h1>
+          <p class="muted">可直接搜索、加入计划，或用单词卡复习。</p>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="toolbar">
+          <div class="search-box">
+            <input type="search" id="vocab-search" placeholder="搜索单词或中文释义" autocomplete="off">
+          </div>
+          <select id="vocab-level" aria-label="选择词库">
+            <option value="cet4">四级词库</option>
+            <option value="cet6">六级词库</option>
+          </select>
+          <span class="result-count" id="vocab-count">0 个结果</span>
+        </div>
+        <div class="word-table" id="vocab-list"></div>
+        <div class="pagination">
+          <button class="btn small ghost" id="vocab-prev">上一页</button>
+          <span id="vocab-page">1 / 1</span>
+          <button class="btn small ghost" id="vocab-next">下一页</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-cards">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">单词卡</p>
+          <h1>翻卡记忆</h1>
+          <p class="muted">先看单词回想释义，再点击卡片翻面核对。</p>
+        </div>
+      </div>
+      <div class="panel cards-panel">
+        <div class="toolbar">
+          <select id="card-source" aria-label="选择单词卡来源">
+            <option value="cet4">四级词库</option>
+            <option value="cet6">六级词库</option>
+            <option value="custom">我的单词</option>
+            <option value="plan">今日计划</option>
+          </select>
+          <select id="card-limit" aria-label="选择学习数量">
+            <option value="20">20 个</option>
+            <option value="50" selected>50 个</option>
+            <option value="100">100 个</option>
+            <option value="0">全部</option>
+          </select>
+          <label class="check-label"><input type="checkbox" id="card-shuffle" checked> 随机顺序</label>
+          <button class="btn small ghost" id="card-rebuild">重新出题</button>
+        </div>
+        <div class="card-stage">
+          <div class="flashcard" id="flashcard" tabindex="0" role="button" aria-label="点击翻转单词卡">
+            <div class="flashcard-inner" id="flashcard-inner">
+              <div class="flashcard-face front">
+                <span class="face-label">单词</span>
+                <strong id="card-word">准备开始</strong>
+                <span class="face-hint" id="card-type">点击卡片开始</span>
+              </div>
+              <div class="flashcard-face back">
+                <span class="face-label">释义</span>
+                <strong id="card-meaning">点击卡片翻面查看</strong>
+                <span class="face-hint" id="card-note"></span>
+              </div>
+            </div>
+          </div>
+          <div class="card-controls">
+            <button class="btn ghost" id="card-prev">上一张</button>
+            <button class="btn ghost" id="card-speak">朗读</button>
+            <button class="btn primary" id="card-flip">翻面</button>
+            <button class="btn ghost" id="card-known">标记已掌握</button>
+            <button class="btn ghost" id="card-next">下一张</button>
+          </div>
+          <div class="card-progress">
+            <span id="card-progress-text">0 / 0</span>
+            <div class="progress-track"><div class="progress-fill" id="card-progress-fill"></div></div>
+            <span id="card-mastered">已掌握 0</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-plan">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">每日计划</p>
+          <h1>安排今天要学的词</h1>
+          <p class="muted">可从四六级词库或自己录入的单词中生成计划，完成后勾选掌握。</p>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="toolbar wrap">
+          <label class="field-label">日期<input type="date" id="plan-date"></label>
+          <label class="field-label">来源
+            <select id="plan-source">
+              <option value="cet4">四级词库</option>
+              <option value="cet6">六级词库</option>
+              <option value="custom">我的单词</option>
+            </select>
+          </label>
+          <label class="field-label">数量<input type="number" id="plan-count" min="1" max="100" value="10"></label>
+          <button class="btn primary" id="plan-generate">生成计划</button>
+          <button class="btn ghost" id="plan-quiz">用计划小测</button>
+        </div>
+        <div class="panel-head plan-head">
+          <h2 id="plan-title">当日单词</h2>
+          <div class="head-actions">
+            <button class="link-btn" id="plan-mark-all">全部掌握</button>
+            <button class="link-btn danger" id="plan-clear">清空计划</button>
+          </div>
+        </div>
+        <div id="plan-list" class="plan-list"></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-quiz">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">小测</p>
+          <h1>检验一下记住多少</h1>
+          <p class="muted">题目来自今日计划、四六级模拟或我的单词。</p>
+        </div>
+      </div>
+      <div class="panel quiz-panel">
+        <div class="quiz-setup" id="quiz-setup">
+          <div class="form-grid three">
+            <label class="field-label">题目来源
+              <select id="quiz-scope">
+                <option value="plan">今日计划</option>
+                <option value="cet4">四级模拟测试</option>
+                <option value="cet6">六级模拟测试</option>
+                <option value="custom">我的单词</option>
+              </select>
+            </label>
+            <label class="field-label">题型
+              <select id="quiz-type">
+                <option value="zh2en">给中文，填英文</option>
+                <option value="initial">给首字母，填英文</option>
+                <option value="en2zh">给英文，填中文</option>
+              </select>
+            </label>
+            <label class="field-label">题数<input type="number" id="quiz-count" min="1" max="100" value="10"></label>
+          </div>
+          <p class="hint" id="quiz-scope-note">当前计划日期：—</p>
+          <button class="btn primary" id="quiz-start">开始小测</button>
+        </div>
+
+        <div class="quiz-play hidden" id="quiz-play">
+          <div class="quiz-meta">
+            <span id="quiz-progress-text">第 1 / 10 题</span>
+            <span id="quiz-type-label">给中文，填英文</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="quiz-progress-fill"></div></div>
+          <div class="quiz-question">
+            <span class="question-label" id="question-label">请写出对应英文</span>
+            <strong id="question-prompt">—</strong>
+            <div class="initial-word hidden" id="question-initial"></div>
+          </div>
+          <input type="text" id="quiz-answer" placeholder="输入答案后提交" autocomplete="off">
+          <div class="quiz-actions">
+            <button class="btn ghost" id="quiz-skip">跳过</button>
+            <button class="btn primary" id="quiz-submit">提交答案</button>
+          </div>
+          <div class="feedback hidden" id="quiz-feedback"></div>
+        </div>
+
+        <div class="quiz-result hidden" id="quiz-result">
+          <div class="result-head">
+            <div class="score-ring" id="score-ring"><span id="score-percent">0%</span></div>
+            <div>
+              <h2>小测完成</h2>
+              <p class="muted" id="result-summary">答对 0 / 0 题</p>
+            </div>
+          </div>
+          <div id="result-review" class="result-review"></div>
+          <div class="quiz-actions">
+            <button class="btn primary" id="quiz-retry">再测一次</button>
+            <button class="btn ghost" id="quiz-back">返回设置</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-custom">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">我的单词</p>
+          <h1>录入自己的生词</h1>
+          <p class="muted">自定义单词可加入每日计划，也能作为小测题库。</p>
+        </div>
+      </div>
+      <div class="custom-layout">
+        <article class="panel form-panel">
+          <div class="panel-head"><h2 id="custom-form-title">添加单词</h2></div>
+          <form id="custom-form">
+            <label class="field-label">英文单词<input type="text" id="custom-word" required placeholder="例如：resilient"></label>
+            <label class="field-label">中文释义<textarea id="custom-meaning" rows="3" required placeholder="例如：有韧性的；能复原的"></textarea></label>
+            <label class="field-label">备注（可选）<input type="text" id="custom-note" placeholder="例句、记忆方法等"></label>
+            <div class="form-actions">
+              <button class="btn primary" type="submit" id="custom-submit">保存单词</button>
+              <button class="btn ghost hidden" type="button" id="custom-cancel">取消编辑</button>
+            </div>
+          </form>
+          <div class="data-actions">
+            <button class="link-btn" id="custom-export">导出 JSON</button>
+            <button class="link-btn" id="custom-import-btn">导入 JSON</button>
+            <input type="file" id="custom-import-file" accept="application/json,.json" hidden>
+          </div>
+        </article>
+        <article class="panel">
+          <div class="toolbar">
+            <div class="search-box">
+              <input type="search" id="custom-search" placeholder="搜索我的单词" autocomplete="off">
+            </div>
+            <span class="result-count" id="custom-count">0 个单词</span>
+          </div>
+          <div id="custom-list" class="custom-list"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>词芽 · 本地存储的单词复习工具</span>
+    <span>词库来源：KyleBing/english-vocabulary（BSD-3-Clause）</span>
+  </footer>
+
+  <div class="toast hidden" id="toast" role="status"></div>
+
+  <script src="js/vocab-data.js"></script>
+  <script src="js/app.js" defer></script>
+</body>
+</html>

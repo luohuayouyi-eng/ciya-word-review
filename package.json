@@ -1,0 +1,10 @@
+{
+  "name": "ciya-word-review",
+  "version": "1.0.0",
+  "private": true,
+  "description": "四六级单词复习、单词卡、每日计划与自定义小测的静态网站",
+  "scripts": {
+    "dev": "python -m http.server 4173",
+    "start": "python -m http.server 4173"
+  }
+}
